@@ -3,64 +3,71 @@ import { FileCheck, Layers, BarChart3, Zap, Fingerprint, Shield } from "lucide-r
 export default function Features() {
   const features = [
     {
-      icon: <FileCheck className="h-10 w-10 text-white" />,
-      title: "Automated Test Case Generation",
-      description: "Automatically generate test cases from your SRS documents, saving hours of manual work.",
+      code: "01",
+      icon: <FileCheck className="h-4 w-4 text-muted-foreground" strokeWidth={1.5} />,
+      title: "Automated test case generation",
+      description: "Extract structured test cases directly from PDF and DOCX requirement specifications.",
     },
     {
-      icon: <Layers className="h-10 w-10 text-white" />,
-      title: "SRS Compliance Check",
-      description: "Verify that your designs and implementations meet all the requirements specified in your SRS.",
+      code: "02",
+      icon: <Layers className="h-4 w-4 text-muted-foreground" strokeWidth={1.5} />,
+      title: "SRS compliance check",
+      description: "Verify that implemented flows and UI elements match every requirement in your specification.",
     },
     {
-      icon: <BarChart3 className="h-10 w-10 text-white" />,
-      title: "Detailed Reports",
-      description: "Get comprehensive reports with actionable insights to improve your designs and implementations.",
+      code: "03",
+      icon: <BarChart3 className="h-4 w-4 text-muted-foreground" strokeWidth={1.5} />,
+      title: "Structured JSON reports",
+      description: "Inspect pass, fail, and warning breakdowns per suite and export raw JSON reports.",
     },
     {
-      icon: <Zap className="h-10 w-10 text-white" />,
-      title: "UI Consistency Testing",
-      description: "Ensure consistent UI elements across your entire application or design system.",
+      code: "04",
+      icon: <Zap className="h-4 w-4 text-muted-foreground" strokeWidth={1.5} />,
+      title: "UI and responsive checks",
+      description: "Validate typography, element placement, and layout behavior across desktop and mobile viewports.",
     },
     {
-      icon: <Fingerprint className="h-10 w-10 text-white" />,
-      title: "Accessibility Validation",
-      description: "Automatically check for accessibility compliance against WCAG standards.",
+      code: "05",
+      icon: <Fingerprint className="h-4 w-4 text-muted-foreground" strokeWidth={1.5} />,
+      title: "Accessibility validation",
+      description: "Audit image alt text, heading hierarchy, form label associations, and color contrast.",
     },
     {
-      icon: <Shield className="h-10 w-10 text-white" />,
-      title: "Regression Prevention",
-      description: "Catch regressions early by comparing new designs against established requirements.",
+      code: "06",
+      icon: <Shield className="h-4 w-4 text-muted-foreground" strokeWidth={1.5} />,
+      title: "Cross-browser compatibility",
+      description: "Run headless Playwright checks to catch rendering and script regressions before release.",
     },
   ]
 
   return (
-    <section id="features" className="py-16 md:py-24 relative overflow-hidden">
-      {/* Background gradient elements */}
-      <div className="absolute top-1/4 right-0 w-96 h-96 bg-[#6A5ACD]/10 rounded-full filter blur-[100px] -z-10"></div>
-      <div className="absolute bottom-1/4 left-0 w-96 h-96 bg-[#4B0082]/10 rounded-full filter blur-[100px] -z-10"></div>
-
-      <div className="container px-4 mx-auto">
-        <div className="text-center mb-16">
-          <h2 className="text-3xl md:text-4xl font-bold mb-4 bg-clip-text text-transparent bg-gradient-to-r from-[#6A5ACD] to-[#4B0082]">
-            Key Features
+    <section id="features" className="py-20 border-t border-border">
+      <div className="container px-6 mx-auto max-w-[1440px]">
+        <div className="max-w-xl mb-12 space-y-2">
+          <h2 className="text-2xl sm:text-3xl font-medium tracking-[-0.02em] text-foreground">
+            Verification coverage
           </h2>
-          <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-            Our platform offers powerful tools to streamline your testing process and ensure quality.
+          <p className="text-sm sm:text-base text-muted-foreground">
+            Five automated Playwright suites mapped directly to your specification requirements.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-          {features.map((feature, index) => (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {features.map((feature) => (
             <div
-              key={index}
-              className="bg-gradient-to-br from-[#6A5ACD]/80 to-[#4B0082]/80 backdrop-blur-sm border border-white/10 rounded-xl p-6 transition-all duration-500 hover:shadow-lg hover:shadow-[#6A5ACD]/20 hover:translate-y-[-5px]"
+              key={feature.code}
+              className="bg-card border border-border rounded-xl p-6 flex flex-col justify-between gap-4"
             >
-              <div className="mb-4 bg-white/10 w-16 h-16 rounded-full flex items-center justify-center">
-                {feature.icon}
+              <div className="flex items-center justify-between">
+                <div className="w-8 h-8 rounded-lg bg-secondary flex items-center justify-center border border-border">
+                  {feature.icon}
+                </div>
+                <span className="font-mono text-xs text-muted-foreground tabular-nums">{feature.code}</span>
               </div>
-              <h3 className="text-xl font-semibold mb-2 text-white">{feature.title}</h3>
-              <p className="text-white/80">{feature.description}</p>
+              <div className="space-y-1.5">
+                <h3 className="text-base font-medium text-foreground">{feature.title}</h3>
+                <p className="text-sm text-muted-foreground leading-relaxed">{feature.description}</p>
+              </div>
             </div>
           ))}
         </div>

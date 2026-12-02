@@ -4,7 +4,6 @@ import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Badge } from "@/components/ui/badge"
 import {
   CheckCircle,
   XCircle,
@@ -16,6 +15,7 @@ import {
   ChevronRight,
 } from "lucide-react"
 import { formatDistanceToNow } from "date-fns"
+import { cn } from "@/lib/utils"
 
 interface TestResultsViewProps {
   testReport: {
@@ -43,27 +43,32 @@ export default function TestResultsView({ testReport }: TestResultsViewProps) {
   const getStatusIcon = (status: string) => {
     switch (status) {
       case "pass":
-        return <CheckCircle className="h-5 w-5 text-green-500" />
+        return <CheckCircle className="h-4 w-4 text-[#4cc38a] shrink-0" strokeWidth={1.5} />
       case "fail":
-        return <XCircle className="h-5 w-5 text-red-500" />
+        return <XCircle className="h-4 w-4 text-[#e5484d] shrink-0" strokeWidth={1.5} />
       case "warning":
-        return <AlertCircle className="h-5 w-5 text-yellow-500" />
+        return <AlertCircle className="h-4 w-4 text-[#e5a00d] shrink-0" strokeWidth={1.5} />
       default:
-        return <AlertCircle className="h-5 w-5 text-gray-500" />
+        return <AlertCircle className="h-4 w-4 text-muted-foreground shrink-0" strokeWidth={1.5} />
     }
   }
 
-  const getStatusBadge = (status: string) => {
-    switch (status) {
-      case "pass":
-        return <Badge className="bg-green-500/10 text-green-500 border-green-500/20">PASS</Badge>
-      case "fail":
-        return <Badge className="bg-red-500/10 text-red-500 border-red-500/20">FAIL</Badge>
-      case "warning":
-        return <Badge className="bg-yellow-500/10 text-yellow-500 border-yellow-500/20">WARNING</Badge>
-      default:
-        return <Badge variant="secondary">UNKNOWN</Badge>
+  const getStatusTag = (status: string) => {
+    const map: Record<string, { label: string; dot: string }> = {
+      pass: { label: "Pass", dot: "bg-[#4cc38a]" },
+      fail: { label: "Fail", dot: "bg-[#e5484d]" },
+      warning: { label: "Warning", dot: "bg-[#e5a00d]" },
+      completed: { label: "Completed", dot: "bg-[#4cc38a]" },
+      running: { label: "Running", dot: "bg-primary" },
+      pending: { label: "Pending", dot: "bg-[#e5a00d]" },
     }
+    const item = map[status] || { label: status.charAt(0).toUpperCase() + status.slice(1), dot: "bg-muted-foreground" }
+    return (
+      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border border-border bg-secondary/50 text-xs font-mono text-muted-foreground">
+        <span className={cn("w-1.5 h-1.5 rounded-[1px]", item.dot)} />
+        {item.label}
+      </span>
+    )
   }
 
   const downloadReport = () => {
@@ -86,58 +91,52 @@ export default function TestResultsView({ testReport }: TestResultsViewProps) {
   }
 
   const testUrl = testReport.test_requests.target_url || testReport.test_requests.generated_website_url
-  const allTests = testReport.report_data?.all || []
-  const functionalTests = testReport.report_data?.functional || []
-  const uiuxTests = testReport.report_data?.uiux || []
-  const accessibilityTests = testReport.report_data?.accessibility || []
-  const compatibilityTests = testReport.report_data?.compatibility || []
-  const performanceTests = testReport.report_data?.performance || []
+  const allTests: any[] = testReport.report_data?.all || []
+  const functionalTests: any[] = testReport.report_data?.functional || []
+  const uiuxTests: any[] = testReport.report_data?.uiux || []
+  const accessibilityTests: any[] = testReport.report_data?.accessibility || []
+  const compatibilityTests: any[] = testReport.report_data?.compatibility || []
+  const performanceTests: any[] = testReport.report_data?.performance || []
 
   const renderTestList = (tests: any[]) => (
-    <div className="space-y-4">
+    <div className="space-y-3">
       {tests.map((test) => (
-        <Card key={test.id} className="border border-border/50">
+        <Card key={test.id} className="bg-card border-border rounded-xl overflow-hidden">
           <CardHeader
-            className="cursor-pointer hover:bg-muted/50 transition-colors"
+            className="cursor-pointer hover:bg-secondary/40 transition-colors duration-150 py-4"
             onClick={() => toggleExpanded(test.id)}
           >
-            <div className="flex items-center justify-between">
-              <div className="flex items-center space-x-3">
+            <div className="flex items-center justify-between gap-4">
+              <div className="flex items-center gap-3 min-w-0">
                 {getStatusIcon(test.status)}
-                <div>
-                  <CardTitle className="text-lg">{test.name}</CardTitle>
-                  <CardDescription>{test.description}</CardDescription>
+                <div className="min-w-0">
+                  <CardTitle className="text-sm font-medium text-foreground truncate">{test.name}</CardTitle>
+                  <CardDescription className="text-xs truncate mt-0.5">{test.description}</CardDescription>
                 </div>
               </div>
-              <div className="flex items-center space-x-2">
-                {getStatusBadge(test.status)}
+              <div className="flex items-center gap-2.5 shrink-0">
+                {getStatusTag(test.status)}
                 {expandedTests.includes(test.id) ? (
-                  <ChevronDown className="h-5 w-5 text-muted-foreground" />
+                  <ChevronDown className="h-4 w-4 text-muted-foreground" strokeWidth={1.5} />
                 ) : (
-                  <ChevronRight className="h-5 w-5 text-muted-foreground" />
+                  <ChevronRight className="h-4 w-4 text-muted-foreground" strokeWidth={1.5} />
                 )}
               </div>
             </div>
           </CardHeader>
           {expandedTests.includes(test.id) && (
-            <CardContent className="border-t border-border/50 bg-muted/20">
+            <CardContent className="border-t border-border bg-secondary/20 pt-4">
               <div className="space-y-3">
                 <div>
-                  <h4 className="font-medium mb-2">Details</h4>
-                  <p className="text-sm text-muted-foreground">{test.details}</p>
+                  <h4 className="text-xs font-medium text-muted-foreground mb-1">Details</h4>
+                  <p className="text-xs font-mono text-foreground leading-relaxed bg-card p-3 rounded-md border border-border">
+                    {test.details}
+                  </p>
                 </div>
-                {test.srsReference && (
-                  <div>
-                    <h4 className="font-medium mb-2">SRS Reference</h4>
-                    <p className="text-sm text-muted-foreground">{test.srsReference}</p>
-                  </div>
-                )}
-                {test.type && (
-                  <div>
-                    <h4 className="font-medium mb-2">Test Type</h4>
-                    <Badge variant="outline">{test.type}</Badge>
-                  </div>
-                )}
+                <div className="flex flex-wrap items-center gap-4 text-xs font-mono text-muted-foreground">
+                  {test.srsReference && <span>SRS: {test.srsReference}</span>}
+                  {test.type && <span>Suite: {test.type}</span>}
+                </div>
               </div>
             </CardContent>
           )}
@@ -147,121 +146,123 @@ export default function TestResultsView({ testReport }: TestResultsViewProps) {
   )
 
   return (
-    <section className="py-8 relative overflow-hidden">
-      <div className="absolute top-1/3 left-0 w-96 h-96 bg-[#6A5ACD]/10 rounded-full filter blur-[100px] -z-10"></div>
-      <div className="absolute bottom-1/3 right-0 w-96 h-96 bg-[#4B0082]/10 rounded-full filter blur-[100px] -z-10"></div>
-
-      <div className="container px-4 mx-auto">
-        <div className="mb-8">
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <h1 className="text-3xl font-bold mb-2">Test Results</h1>
-              <div className="flex items-center space-x-4 text-muted-foreground">
-                <div className="flex items-center space-x-2">
-                  <ExternalLink className="w-4 h-4" />
+    <section className="py-10">
+      <div className="container px-6 mx-auto max-w-[1440px]">
+        <div className="mb-8 space-y-6">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div className="space-y-1.5 min-w-0">
+              <h1 className="text-2xl sm:text-3xl font-medium tracking-[-0.02em] text-foreground">Test results</h1>
+              <div className="flex flex-wrap items-center gap-4 text-xs text-muted-foreground font-mono">
+                {testUrl && (
                   <a
                     href={testUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-[#6A5ACD] hover:underline"
+                    className="inline-flex items-center gap-1.5 text-primary hover:underline truncate max-w-md"
                   >
-                    {testUrl}
+                    <ExternalLink className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} />
+                    <span className="truncate">{testUrl}</span>
                   </a>
-                </div>
-                <div className="flex items-center space-x-2">
-                  <Calendar className="w-4 h-4" />
-                  <span>{formatDistanceToNow(new Date(testReport.created_at), { addSuffix: true })}</span>
-                </div>
+                )}
+                <span className="inline-flex items-center gap-1.5">
+                  <Calendar className="w-3.5 h-3.5" strokeWidth={1.5} />
+                  {formatDistanceToNow(new Date(testReport.created_at), { addSuffix: true })}
+                </span>
               </div>
             </div>
-            <div className="flex items-center space-x-2">
-              <Button onClick={downloadReport} variant="outline">
-                <Download className="w-4 h-4 mr-2" />
-                Download Report
+            <div className="flex items-center gap-2 shrink-0">
+              <Button onClick={downloadReport} variant="outline" size="sm" className="h-9 px-3 text-xs rounded-lg">
+                <Download className="w-3.5 h-3.5 mr-1.5 text-muted-foreground" strokeWidth={1.5} />
+                Download JSON
               </Button>
-              <Button asChild>
-                <a href={testUrl} target="_blank" rel="noopener noreferrer">
-                  <ExternalLink className="w-4 h-4 mr-2" />
-                  View Live Site
-                </a>
-              </Button>
+              {testUrl && (
+                <Button asChild size="sm" className="h-9 px-3 text-xs rounded-lg bg-foreground text-background hover:bg-foreground/90">
+                  <a href={testUrl} target="_blank" rel="noopener noreferrer">
+                    <ExternalLink className="w-3.5 h-3.5 mr-1.5" strokeWidth={1.5} />
+                    View live site
+                  </a>
+                </Button>
+              )}
             </div>
           </div>
 
-          {/* Test Summary Cards */}
-          <div className="grid grid-cols-1 md:grid-cols-5 gap-4 mb-8">
-            <Card>
+          <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+            <Card className="bg-card border-border rounded-xl">
               <CardHeader className="pb-2">
-                <CardTitle className="text-sm font-medium">Total Tests</CardTitle>
+                <CardTitle className="text-xs font-medium text-muted-foreground">Total tests</CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">{allTests.length}</div>
+                <div className="text-2xl font-medium tabular-nums text-foreground">{allTests.length}</div>
               </CardContent>
             </Card>
-            <Card>
+            <Card className="bg-card border-border rounded-xl">
               <CardHeader className="pb-2">
-                <CardTitle className="text-sm font-medium">Passed</CardTitle>
+                <CardTitle className="text-xs font-medium text-muted-foreground">Passed</CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold text-green-500">
-                  {allTests.filter((t) => t.status === "pass").length}
+                <div className="text-2xl font-medium tabular-nums text-[#4cc38a]">
+                  {allTests.filter((t: any) => t.status === "pass").length}
                 </div>
               </CardContent>
             </Card>
-            <Card>
+            <Card className="bg-card border-border rounded-xl">
               <CardHeader className="pb-2">
-                <CardTitle className="text-sm font-medium">Failed</CardTitle>
+                <CardTitle className="text-xs font-medium text-muted-foreground">Failed</CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold text-red-500">
-                  {allTests.filter((t) => t.status === "fail").length}
+                <div className="text-2xl font-medium tabular-nums text-[#e5484d]">
+                  {allTests.filter((t: any) => t.status === "fail").length}
                 </div>
               </CardContent>
             </Card>
-            <Card>
+            <Card className="bg-card border-border rounded-xl">
               <CardHeader className="pb-2">
-                <CardTitle className="text-sm font-medium">Warnings</CardTitle>
+                <CardTitle className="text-xs font-medium text-muted-foreground">Warnings</CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold text-yellow-500">
-                  {allTests.filter((t) => t.status === "warning").length}
+                <div className="text-2xl font-medium tabular-nums text-[#e5a00d]">
+                  {allTests.filter((t: any) => t.status === "warning").length}
                 </div>
               </CardContent>
             </Card>
-            <Card>
+            <Card className="bg-card border-border rounded-xl">
               <CardHeader className="pb-2">
-                <CardTitle className="text-sm font-medium">Status</CardTitle>
+                <CardTitle className="text-xs font-medium text-muted-foreground">Run status</CardTitle>
               </CardHeader>
-              <CardContent>
-                <Badge
-                  className={
-                    testReport.status === "completed"
-                      ? "bg-green-500/10 text-green-500 border-green-500/20"
-                      : "bg-yellow-500/10 text-yellow-500 border-yellow-500/20"
-                  }
-                >
-                  {testReport.status.toUpperCase()}
-                </Badge>
-              </CardContent>
+              <CardContent>{getStatusTag(testReport.status)}</CardContent>
             </Card>
           </div>
         </div>
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-          <TabsList className="grid w-full grid-cols-6">
-            <TabsTrigger value="all">All Tests</TabsTrigger>
-            <TabsTrigger value="functional">Functional</TabsTrigger>
-            <TabsTrigger value="uiux">UI/UX</TabsTrigger>
-            <TabsTrigger value="accessibility">Accessibility</TabsTrigger>
-            <TabsTrigger value="compatibility">Compatibility</TabsTrigger>
-            <TabsTrigger value="performance">Performance</TabsTrigger>
+          <TabsList className="inline-flex h-10 bg-secondary/50 border border-border rounded-lg p-1 overflow-x-auto max-w-full">
+            <TabsTrigger value="all" className="rounded-md text-xs px-3">
+              All tests
+            </TabsTrigger>
+            <TabsTrigger value="functional" className="rounded-md text-xs px-3">
+              Functional
+            </TabsTrigger>
+            <TabsTrigger value="uiux" className="rounded-md text-xs px-3">
+              UI / UX
+            </TabsTrigger>
+            <TabsTrigger value="accessibility" className="rounded-md text-xs px-3">
+              Accessibility
+            </TabsTrigger>
+            <TabsTrigger value="compatibility" className="rounded-md text-xs px-3">
+              Compatibility
+            </TabsTrigger>
+            <TabsTrigger value="performance" className="rounded-md text-xs px-3">
+              Performance
+            </TabsTrigger>
           </TabsList>
 
           <TabsContent value="all" className="mt-6">
             {allTests.length > 0 ? (
               renderTestList(allTests)
             ) : (
-              <div className="text-center py-8 text-muted-foreground">No test results available</div>
+              <div className="text-center py-10 text-sm text-muted-foreground border border-border rounded-xl">
+                No test results available
+              </div>
             )}
           </TabsContent>
 
@@ -269,7 +270,9 @@ export default function TestResultsView({ testReport }: TestResultsViewProps) {
             {functionalTests.length > 0 ? (
               renderTestList(functionalTests)
             ) : (
-              <div className="text-center py-8 text-muted-foreground">No functional test results available</div>
+              <div className="text-center py-10 text-sm text-muted-foreground border border-border rounded-xl">
+                No functional test results available
+              </div>
             )}
           </TabsContent>
 
@@ -277,7 +280,9 @@ export default function TestResultsView({ testReport }: TestResultsViewProps) {
             {uiuxTests.length > 0 ? (
               renderTestList(uiuxTests)
             ) : (
-              <div className="text-center py-8 text-muted-foreground">No UI/UX test results available</div>
+              <div className="text-center py-10 text-sm text-muted-foreground border border-border rounded-xl">
+                No UI/UX test results available
+              </div>
             )}
           </TabsContent>
 
@@ -285,7 +290,9 @@ export default function TestResultsView({ testReport }: TestResultsViewProps) {
             {accessibilityTests.length > 0 ? (
               renderTestList(accessibilityTests)
             ) : (
-              <div className="text-center py-8 text-muted-foreground">No accessibility test results available</div>
+              <div className="text-center py-10 text-sm text-muted-foreground border border-border rounded-xl">
+                No accessibility test results available
+              </div>
             )}
           </TabsContent>
 
@@ -293,7 +300,9 @@ export default function TestResultsView({ testReport }: TestResultsViewProps) {
             {compatibilityTests.length > 0 ? (
               renderTestList(compatibilityTests)
             ) : (
-              <div className="text-center py-8 text-muted-foreground">No compatibility test results available</div>
+              <div className="text-center py-10 text-sm text-muted-foreground border border-border rounded-xl">
+                No compatibility test results available
+              </div>
             )}
           </TabsContent>
 
@@ -301,7 +310,9 @@ export default function TestResultsView({ testReport }: TestResultsViewProps) {
             {performanceTests.length > 0 ? (
               renderTestList(performanceTests)
             ) : (
-              <div className="text-center py-8 text-muted-foreground">No performance test results available</div>
+              <div className="text-center py-10 text-sm text-muted-foreground border border-border rounded-xl">
+                No performance test results available
+              </div>
             )}
           </TabsContent>
         </Tabs>

@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
-import { Dialog, DialogContent, DialogHeader } from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Loader2, User, Mail, Calendar } from "lucide-react"
 import { toast } from "sonner"
 
@@ -39,7 +39,6 @@ export default function ProfileModal({ user, open, onOpenChange }: ProfileModalP
   const loadProfileData = async () => {
     setLoading(true)
     try {
-      // Load profile data
       const { data: profileData } = await supabase.from("user_profiles").select("*").eq("id", user.id).single()
 
       if (profileData) {
@@ -49,7 +48,6 @@ export default function ProfileModal({ user, open, onOpenChange }: ProfileModalP
         })
       }
 
-      // Load statistics
       const { data: testRequests } = await supabase
         .from("test_requests")
         .select(`
@@ -59,8 +57,8 @@ export default function ProfileModal({ user, open, onOpenChange }: ProfileModalP
         .eq("user_id", user.id)
 
       if (testRequests) {
-        const completedTests = testRequests.filter((req) =>
-          req.test_reports?.some((report) => report.status === "completed"),
+        const completedTests = testRequests.filter((req: any) =>
+          req.test_reports?.some((report: any) => report.status === "completed"),
         ).length
 
         setStats({
@@ -89,7 +87,7 @@ export default function ProfileModal({ user, open, onOpenChange }: ProfileModalP
 
       if (error) throw error
 
-      toast.success("Profile updated successfully!")
+      toast.success("Profile updated")
       onOpenChange(false)
     } catch (error) {
       console.error("Error updating profile:", error)
@@ -107,106 +105,92 @@ export default function ProfileModal({ user, open, onOpenChange }: ProfileModalP
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader />
+      <DialogContent className="sm:max-w-md bg-card border-border">
+        <DialogHeader>
+          <DialogTitle className="text-base font-medium">Account profile</DialogTitle>
+        </DialogHeader>
 
         {loading ? (
-          <div className="flex flex-col items-center py-8">
-            <Loader2 className="h-8 w-8 text-primary animate-spin mb-4" />
-            <p className="text-sm text-muted-foreground">Loading profile...</p>
+          <div className="flex flex-col items-center py-8 gap-3">
+            <Loader2 className="h-5 w-5 text-muted-foreground animate-spin" />
+            <p className="text-xs text-muted-foreground">Loading profile</p>
           </div>
         ) : (
-          <div className="space-y-6">
-            {/* Profile Picture and Basic Info */}
-            <div className="flex flex-col items-center space-y-4">
-              <Avatar className="h-20 w-20">
+          <div className="space-y-5">
+            <div className="flex items-center gap-4">
+              <Avatar className="h-14 w-14 border border-border">
                 <AvatarImage src={profile.avatar_url || user?.user_metadata?.avatar_url} />
-                <AvatarFallback className="bg-gradient-to-br from-primary to-primary/80 text-primary-foreground text-xl">
+                <AvatarFallback className="bg-secondary text-foreground text-base font-medium">
                   {user?.email?.charAt(0).toUpperCase()}
                 </AvatarFallback>
               </Avatar>
-              <div className="text-center">
-                <h2 className="text-xl font-semibold">{profile.full_name || user?.email}</h2>
-                <p className="text-sm text-muted-foreground">{user?.email}</p>
+              <div className="min-w-0">
+                <h2 className="text-base font-medium truncate">{profile.full_name || user?.email}</h2>
+                <p className="text-xs text-muted-foreground font-mono truncate">{user?.email}</p>
               </div>
             </div>
 
-            {/* Editable Fields */}
             <div className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="display_name" className="flex items-center gap-2 text-sm font-medium">
-                  <User className="h-4 w-4" />
-                  Display Name
+              <div className="space-y-1.5">
+                <Label htmlFor="display_name" className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
+                  <User className="h-3.5 w-3.5" strokeWidth={1.5} />
+                  Display name
                 </Label>
                 <Input
                   id="display_name"
                   value={profile.full_name}
                   onChange={(e) => setProfile({ ...profile, full_name: e.target.value })}
-                  placeholder="Enter your display name"
+                  placeholder="Enter display name"
+                  className="h-9 rounded-lg bg-secondary/40 border-border text-sm"
                 />
               </div>
 
-              <div className="space-y-2">
-                <Label className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
-                  <Mail className="h-4 w-4" />
-                  Email
-                </Label>
-                <div className="text-sm">{user?.email}</div>
-              </div>
-
-              <div className="space-y-2">
-                <Label className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
-                  <Calendar className="h-4 w-4" />
-                  Member Since
-                </Label>
-                <div className="text-sm">{memberSince}</div>
-              </div>
-            </div>
-
-            {/* Account Statistics */}
-            <div className="space-y-3">
-              <h3 className="text-sm font-medium flex items-center gap-2">
-                <div className="h-4 w-4 rounded-full bg-muted flex items-center justify-center">
-                  <div className="h-2 w-2 rounded-full bg-foreground" />
+              <div className="grid grid-cols-2 gap-4 pt-1">
+                <div className="space-y-1">
+                  <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                    <Mail className="h-3.5 w-3.5" strokeWidth={1.5} />
+                    <span>Email</span>
+                  </div>
+                  <div className="text-xs font-mono text-foreground truncate">{user?.email}</div>
                 </div>
-                Account Statistics
-              </h3>
 
-              <div className="grid grid-cols-2 gap-4">
-                <div className="text-center">
-                  <div className="text-2xl font-bold text-blue-500">{stats.testsCompleted}</div>
-                  <div className="text-sm text-muted-foreground">Tests Completed</div>
-                </div>
-                <div className="text-center">
-                  <div className="text-2xl font-bold text-purple-500">{stats.srsDocuments}</div>
-                  <div className="text-sm text-muted-foreground">SRS Documents</div>
+                <div className="space-y-1">
+                  <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                    <Calendar className="h-3.5 w-3.5" strokeWidth={1.5} />
+                    <span>Member since</span>
+                  </div>
+                  <div className="text-xs font-mono text-foreground">{memberSince}</div>
                 </div>
               </div>
             </div>
 
-            {/* Account Type */}
-            <div className="flex items-center justify-between py-2">
-              <span className="text-sm font-medium">Account Type</span>
-              <span className="text-sm text-muted-foreground">Free</span>
+            <div className="grid grid-cols-2 gap-3 pt-2 border-t border-border">
+              <div className="bg-secondary/40 border border-border rounded-lg p-3">
+                <div className="text-xs text-muted-foreground">Tests completed</div>
+                <div className="text-xl font-medium tabular-nums text-foreground mt-1">{stats.testsCompleted}</div>
+              </div>
+              <div className="bg-secondary/40 border border-border rounded-lg p-3">
+                <div className="text-xs text-muted-foreground">SRS documents</div>
+                <div className="text-xl font-medium tabular-nums text-foreground mt-1">{stats.srsDocuments}</div>
+              </div>
             </div>
 
-            {/* Action Buttons */}
             <div className="flex gap-3 pt-2">
               <Button
                 onClick={handleSaveProfile}
                 disabled={saving}
-                className="flex-1 bg-foreground text-background hover:bg-foreground/90"
+                className="flex-1 h-9 rounded-lg bg-foreground text-background hover:bg-foreground/90 text-sm"
               >
                 {saving ? (
                   <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Saving...
+                    <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" />
+                    Saving
                   </>
                 ) : (
-                  "Save Changes"
+                  "Save changes"
                 )}
               </Button>
-              <Button variant="outline" onClick={() => onOpenChange(false)} className="flex-1">
+              <Button variant="outline" onClick={() => onOpenChange(false)} className="flex-1 h-9 rounded-lg text-sm">
                 Cancel
               </Button>
             </div>

@@ -19,11 +19,7 @@ export default function Results() {
   const [filter, setFilter] = useState<string>("all")
 
   const toggleExpand = (id: string) => {
-    if (expanded.includes(id)) {
-      setExpanded(expanded.filter((item) => item !== id))
-    } else {
-      setExpanded([...expanded, id])
-    }
+    setExpanded((prev) => (prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]))
   }
 
   const testResults = [
@@ -67,140 +63,124 @@ export default function Results() {
   ]
 
   const statusIcons = {
-    pass: <CheckCircle className="h-5 w-5 text-green-500" />,
-    fail: <XCircle className="h-5 w-5 text-red-500" />,
-    warning: <AlertCircle className="h-5 w-5 text-yellow-500" />,
+    pass: <CheckCircle className="h-4 w-4 text-[#4cc38a] shrink-0" strokeWidth={1.5} />,
+    fail: <XCircle className="h-4 w-4 text-[#e5484d] shrink-0" strokeWidth={1.5} />,
+    warning: <AlertCircle className="h-4 w-4 text-[#e5a00d] shrink-0" strokeWidth={1.5} />,
   }
 
-  const statusColors = {
-    pass: "bg-green-500/10 border-green-500/30 text-green-500",
-    fail: "bg-red-500/10 border-red-500/30 text-red-500",
-    warning: "bg-yellow-500/10 border-yellow-500/30 text-yellow-500",
+  const statusDots = {
+    pass: "bg-[#4cc38a]",
+    fail: "bg-[#e5484d]",
+    warning: "bg-[#e5a00d]",
+  }
+
+  const statusLabels = {
+    pass: "Pass",
+    fail: "Fail",
+    warning: "Warning",
   }
 
   const filteredResults = filter === "all" ? testResults : testResults.filter((test) => test.status === filter)
 
   return (
-    <section className="py-16 md:py-24 relative overflow-hidden">
-      {/* Background gradient elements */}
-      <div className="absolute top-1/3 left-0 w-96 h-96 bg-[#6A5ACD]/10 rounded-full filter blur-[100px] -z-10"></div>
-      <div className="absolute bottom-1/3 right-0 w-96 h-96 bg-[#4B0082]/10 rounded-full filter blur-[100px] -z-10"></div>
-
-      <div className="container px-4 mx-auto">
-        <div className="text-center mb-16">
-          <h2 className="text-3xl md:text-4xl font-bold mb-4 bg-clip-text text-transparent bg-gradient-to-r from-[#6A5ACD] to-[#4B0082]">
-            Test Results
-          </h2>
-          <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-            View detailed test results and insights to improve your designs and implementations.
+    <section className="py-20">
+      <div className="container px-6 mx-auto max-w-[1440px]">
+        <div className="max-w-xl mb-10 space-y-2">
+          <h2 className="text-2xl sm:text-3xl font-medium tracking-[-0.02em] text-foreground">Test results</h2>
+          <p className="text-sm sm:text-base text-muted-foreground">
+            Inspect detailed test outcomes and requirement coverage.
           </p>
         </div>
 
-        <div className="max-w-4xl mx-auto">
-          <div className="bg-card/30 backdrop-blur-lg border border-border/50 rounded-xl p-6 md:p-8 shadow-lg mb-8 relative overflow-hidden group">
-            {/* Subtle gradient overlay */}
-            <div className="absolute inset-0 bg-gradient-to-br from-[#6A5ACD]/5 to-[#4B0082]/5 opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none"></div>
-
-            <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6">
+        <div className="max-w-4xl">
+          <div className="bg-card border border-border rounded-xl p-6 space-y-6">
+            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
               <div>
-                <h3 className="text-xl font-semibold">Test Summary</h3>
-                <p className="text-muted-foreground">figma.com/file/example-design</p>
+                <h3 className="text-base font-medium text-foreground">Test summary</h3>
+                <p className="text-xs font-mono text-muted-foreground mt-0.5">figma.com/file/example-design</p>
               </div>
-              <div className="flex flex-col sm:flex-row gap-2 mt-4 md:mt-0">
+              <div className="flex flex-wrap gap-2">
                 <Button
-                  className="bg-gradient-to-r from-[#6A5ACD] to-[#4B0082] hover:shadow-[0_0_15px_rgba(106,90,205,0.3)] transition-all duration-300"
+                  size="sm"
+                  className="h-9 px-3 text-xs rounded-lg bg-foreground text-background hover:bg-foreground/90"
                   onClick={() => window.open("https://figma.com/file/example-design", "_blank")}
                 >
-                  <ExternalLink className="mr-2 h-4 w-4" />
-                  View Live URL
+                  <ExternalLink className="mr-1.5 h-3.5 w-3.5" strokeWidth={1.5} />
+                  View live URL
                 </Button>
-                <Button
-                  variant="outline"
-                  className="border-[#6A5ACD]/30 hover:border-[#6A5ACD] hover:bg-[#6A5ACD]/5 bg-transparent"
-                >
-                  <Download className="mr-2 h-4 w-4" />
-                  Download Report
+                <Button variant="outline" size="sm" className="h-9 px-3 text-xs rounded-lg">
+                  <Download className="mr-1.5 h-3.5 w-3.5 text-muted-foreground" strokeWidth={1.5} />
+                  Download report
                 </Button>
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
-              <div className="bg-card/50 rounded-lg p-4 border border-border/50 hover:border-[#6A5ACD]/30 hover:shadow-[0_0_15px_rgba(106,90,205,0.1)] transition-all duration-300">
-                <div className="flex items-center justify-between">
-                  <span className="text-muted-foreground">Total Tests</span>
-                  <span className="text-2xl font-bold">{testResults.length}</span>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="bg-secondary/40 rounded-lg p-4 border border-border">
+                <span className="text-xs text-muted-foreground">Total tests</span>
+                <div className="text-2xl font-medium tabular-nums text-foreground mt-1">{testResults.length}</div>
+              </div>
+              <div className="bg-secondary/40 rounded-lg p-4 border border-border">
+                <span className="text-xs text-muted-foreground">Passed</span>
+                <div className="text-2xl font-medium tabular-nums text-[#4cc38a] mt-1">
+                  {testResults.filter((test) => test.status === "pass").length}
                 </div>
               </div>
-              <div className="bg-green-500/5 rounded-lg p-4 border border-green-500/20 hover:border-green-500/40 hover:shadow-[0_0_15px_rgba(34,197,94,0.1)] transition-all duration-300">
-                <div className="flex items-center justify-between">
-                  <span className="text-muted-foreground">Passed</span>
-                  <span className="text-2xl font-bold text-green-500">
-                    {testResults.filter((test) => test.status === "pass").length}
-                  </span>
-                </div>
-              </div>
-              <div className="bg-red-500/5 rounded-lg p-4 border border-red-500/20 hover:border-red-500/40 hover:shadow-[0_0_15px_rgba(239,68,68,0.1)] transition-all duration-300">
-                <div className="flex items-center justify-between">
-                  <span className="text-muted-foreground">Failed</span>
-                  <span className="text-2xl font-bold text-red-500">
-                    {testResults.filter((test) => test.status === "fail").length}
-                  </span>
+              <div className="bg-secondary/40 rounded-lg p-4 border border-border">
+                <span className="text-xs text-muted-foreground">Failed</span>
+                <div className="text-2xl font-medium tabular-nums text-[#e5484d] mt-1">
+                  {testResults.filter((test) => test.status === "fail").length}
                 </div>
               </div>
             </div>
 
-            <div className="flex justify-between items-center mb-4">
-              <h4 className="font-medium">Test Cases</h4>
-              <div className="flex items-center space-x-2">
-                <Filter className="h-4 w-4 text-muted-foreground" />
+            <div className="flex justify-between items-center">
+              <h4 className="text-xs font-medium text-muted-foreground">Test cases</h4>
+              <div className="flex items-center gap-2">
+                <Filter className="h-3.5 w-3.5 text-muted-foreground" strokeWidth={1.5} />
                 <select
-                  className="bg-transparent border-none text-sm focus:outline-none focus:ring-0 cursor-pointer"
+                  className="bg-secondary border border-border rounded-md px-2 py-1 text-xs text-foreground focus:outline-none cursor-pointer"
                   value={filter}
                   onChange={(e) => setFilter(e.target.value)}
                 >
-                  <option value="all">All Results</option>
-                  <option value="pass">Passed Only</option>
-                  <option value="fail">Failed Only</option>
-                  <option value="warning">Warnings Only</option>
+                  <option value="all">All results</option>
+                  <option value="pass">Passed only</option>
+                  <option value="fail">Failed only</option>
+                  <option value="warning">Warnings only</option>
                 </select>
               </div>
             </div>
 
-            <div className="space-y-4">
+            <div className="space-y-2.5">
               {filteredResults.map((test) => (
-                <div
-                  key={test.id}
-                  className="border border-border/50 rounded-lg overflow-hidden transition-all duration-300 hover:border-[#6A5ACD]/30 hover:shadow-[0_0_15px_rgba(106,90,205,0.1)]"
-                >
+                <div key={test.id} className="border border-border rounded-lg overflow-hidden bg-card">
                   <div
-                    className="flex items-center justify-between p-4 cursor-pointer hover:bg-muted/50"
+                    className="flex items-center justify-between px-4 py-3 cursor-pointer hover:bg-secondary/40 transition-colors duration-150"
                     onClick={() => toggleExpand(test.id)}
                   >
-                    <div className="flex items-center space-x-3">
+                    <div className="flex items-center gap-3">
                       {statusIcons[test.status as keyof typeof statusIcons]}
-                      <span className="font-medium">{test.name}</span>
+                      <span className="text-sm font-medium text-foreground">{test.name}</span>
                     </div>
-                    <div className="flex items-center space-x-3">
-                      <span
-                        className={cn(
-                          "text-xs px-2 py-1 rounded-full border",
-                          statusColors[test.status as keyof typeof statusColors],
-                        )}
-                      >
-                        {test.status.toUpperCase()}
+                    <div className="flex items-center gap-2.5">
+                      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border border-border bg-secondary/50 text-xs font-mono text-muted-foreground">
+                        <span className={cn("w-1.5 h-1.5 rounded-[1px]", statusDots[test.status as keyof typeof statusDots])} />
+                        {statusLabels[test.status as keyof typeof statusLabels]}
                       </span>
                       {expanded.includes(test.id) ? (
-                        <ChevronDown className="h-5 w-5 text-muted-foreground" />
+                        <ChevronDown className="h-4 w-4 text-muted-foreground" strokeWidth={1.5} />
                       ) : (
-                        <ChevronRight className="h-5 w-5 text-muted-foreground" />
+                        <ChevronRight className="h-4 w-4 text-muted-foreground" strokeWidth={1.5} />
                       )}
                     </div>
                   </div>
 
                   {expanded.includes(test.id) && (
-                    <div className="p-4 border-t border-border/50 bg-muted/20">
-                      <p className="text-sm text-muted-foreground mb-2">{test.description}</p>
-                      <div className="bg-card/50 p-3 rounded border border-border/50 text-sm">{test.details}</div>
+                    <div className="p-4 border-t border-border bg-secondary/20 space-y-2">
+                      <p className="text-xs text-muted-foreground">{test.description}</p>
+                      <div className="bg-card p-3 rounded-md border border-border text-xs font-mono text-foreground">
+                        {test.details}
+                      </div>
                     </div>
                   )}
                 </div>

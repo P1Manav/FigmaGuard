@@ -1,4 +1,5 @@
 import os
+import sys
 import uuid
 import asyncio
 import subprocess
@@ -228,7 +229,7 @@ async def run_all_tests(url: str, test_run_id: str, selected_test_types: list, t
             print(f" Arguments: URL={url}, test_run_id={test_run_id}, SRS_PDF={srs_local_path}")
 
             process = await asyncio.create_subprocess_exec(
-                "python", script_path, url, test_run_id, os.path.abspath(srs_local_path),
+                sys.executable, script_path, url, test_run_id, os.path.abspath(srs_local_path),
                 stdout=asyncio.subprocess.PIPE,
                 stderr=asyncio.subprocess.PIPE,
                 cwd=os.path.dirname(__file__)  # Set working directory
@@ -638,7 +639,8 @@ def ping_self():
     """Keep server alive by pinging /health every 40 sec"""
     while True:
         try:
-            url = os.environ.get("RENDER_URL", "http://localhost:5000") + "/health"
+            base_url = os.environ.get("RENDER_URL") or f"http://localhost:{os.environ.get('PORT', 5000)}"
+            url = f"{base_url.rstrip('/')}/health"
             requests.get(url, timeout=10)
             print(f"[KeepAlive] Pinged {url}")
         except Exception as e:
@@ -647,16 +649,18 @@ def ping_self():
 
 if __name__ == '__main__':
 
-    threading.Thread(target=ping_self, daemon=True).start()
-    try:
-        subprocess.run(["playwright", "install"], check=True)
-        print(" Playwright browsers installed")
-    except subprocess.CalledProcessError as e:
-        print(f" Error installing Playwright browsers: {e}")
-        print("Please run: pip install playwright && playwright install")
+    if os.environ.get("RENDER_URL"):
+        threading.Thread(target=ping_self, daemon=True).start()
+    if not os.environ.get("PLAYWRIGHT_SKIP_INSTALL"):
+        try:
+            subprocess.run([sys.executable, "-m", "playwright", "install"], check=True)
+            print("Playwright browsers installed")
+        except (subprocess.CalledProcessError, FileNotFoundError) as e:
+            print(f"Error installing Playwright browsers: {e}")
+            print("Please run: pip install playwright && playwright install")
 
-    print("  Starting FigmaGuard backend server...")
-    print(" Server handles: OAuth authentication + Script execution")
+    print("Starting FigmaGuard backend server...")
+    print("Server handles: OAuth authentication + Script execution")
     port = int(os.environ.get('PORT', 5000))
     app.run(debug=False, port=port, host='0.0.0.0')
 

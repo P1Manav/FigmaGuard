@@ -1,17 +1,17 @@
 "use client"
 
 import type React from "react"
-
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Upload, LinkIcon, Play, ExternalLink, Sparkles, Github, Cloud } from "lucide-react"
-import { cn } from "@/lib/utils"
+import { Upload, LinkIcon, Play, ExternalLink, Code2, Github, Cloud, Loader2 } from "lucide-react"
+import { cn, getBackendUrl } from "@/lib/utils"
 import { useRouter } from "next/navigation"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { createClientComponentClient } from "@supabase/auth-helpers-nextjs"
-import { Checkbox } from "@/components/ui/checkbox" // Import Checkbox
+import { Checkbox } from "@/components/ui/checkbox"
+import { toast } from "sonner"
 
 export default function Hero() {
   const [url, setUrl] = useState("")
@@ -27,7 +27,7 @@ export default function Hero() {
     "accessibility",
     "compatibility",
     "performance",
-  ]) // New state for selected test types
+  ])
 
   const router = useRouter()
   const supabase = createClientComponentClient()
@@ -46,33 +46,29 @@ export default function Hero() {
     e.preventDefault()
     setIsLoading(true)
 
-    console.log("[v0] Backend URL:", process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:5000")
-
     if (!file) {
-      alert("Please upload an SRS document.")
+      toast.error("Please upload an SRS document")
       setIsLoading(false)
       return
     }
 
     if (selectedTestTypes.length === 0) {
-      alert("Please select at least one test type.")
+      toast.error("Select at least one test suite")
       setIsLoading(false)
       return
     }
 
-    // Get the current user's session
     const {
       data: { session },
     } = await supabase.auth.getSession()
 
     if (!session) {
-      alert("Please sign in to continue.")
+      toast.error("Sign in with Google to run tests")
       setIsLoading(false)
       return
     }
 
-    console.log("[v0] User session:", session?.user?.email)
-
+    const backendUrl = getBackendUrl()
     const formData = new FormData()
     formData.append("srs_document", file)
     selectedTestTypes.forEach((type) => formData.append("test_types[]", type))
@@ -82,36 +78,30 @@ export default function Hero() {
 
     if (testMode === "existing") {
       if (!url) {
-        alert("Please enter a Figma or Website URL.")
+        toast.error("Enter a Figma or website URL")
         setIsLoading(false)
         return
       }
       formData.append("target_url", url)
-      endpoint = `${process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:5000"}/api/test`
+      endpoint = `${backendUrl}/api/test`
       redirectUrl = `/dashboard?url=${encodeURIComponent(url)}&document=${encodeURIComponent(file.name)}`
     } else {
-      // testMode === "generate"
       if (!userArguments) {
-        alert("Please provide arguments for website generation.")
+        toast.error("Provide generation instructions for the website")
         setIsLoading(false)
         return
       }
       if (!githubToken || !vercelToken) {
-        alert("Please provide both GitHub and Vercel tokens for website generation and deployment.")
+        toast.error("Provide both GitHub and Vercel tokens")
         setIsLoading(false)
         return
       }
       formData.append("user_arguments", userArguments)
       formData.append("github_token", githubToken)
       formData.append("vercel_token", vercelToken)
-      endpoint = `${process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:5000"}/api/generate-and-test`
+      endpoint = `${backendUrl}/api/generate-and-test`
       redirectUrl = `/dashboard?document=${encodeURIComponent(file.name)}`
     }
-
-    console.log("[v0] Making request to endpoint:", endpoint)
-    console.log("[v0] Request headers:", {
-      Authorization: `Bearer ${session.access_token}`,
-    })
 
     try {
       const response = await fetch(endpoint, {
@@ -122,91 +112,114 @@ export default function Hero() {
         body: formData,
       })
 
-      console.log("[v0] Response status:", response.status)
-      console.log("[v0] Response headers:", Object.fromEntries(response.headers.entries()))
-
       if (!response.ok) {
-        const errorData = await response.json()
-        console.log("[v0] Error response data:", errorData)
-        throw new Error(`HTTP error! status: ${response.status}, message: ${errorData.message || response.statusText}`)
+        const errorData = await response.json().catch(() => ({}))
+        throw new Error(errorData.message || `Request failed with status ${response.status}`)
       }
 
       const result = await response.json()
-      console.log("[v0] Backend response:", result)
 
       if (result.success) {
-        // If website was generated, use its URL for redirection
         const finalUrl = result.deployed_url || url
         router.push(`${redirectUrl}&url=${encodeURIComponent(finalUrl)}&testRunId=${result.test_run_id}`)
       } else {
-        alert(`Error: ${result.message || "Something went wrong."}`)
+        toast.error(result.message || "Failed to start test run")
       }
     } catch (error: any) {
-      console.error("[v0] Failed to submit form:", error)
-      alert(`Failed to connect to the backend or process request: ${error.message}. 
-      
-Backend URL: ${process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:5000"}
-Check browser console for details.`)
+      console.error("Failed to submit test run:", error)
+      toast.error(error.message || `Could not reach backend at ${backendUrl}`)
     } finally {
       setIsLoading(false)
     }
   }
 
   const testTypesOptions = [
-    { id: "functional", label: "Functional Testing" },
-    { id: "uiux", label: "UI/UX Testing" },
-    { id: "accessibility", label: "Accessibility Testing" },
-    { id: "compatibility", label: "Compatibility Testing" },
-    { id: "performance", label: "Performance Testing" },
+    { id: "functional", label: "Functional", code: "FN-01" },
+    { id: "uiux", label: "UI / UX", code: "UX-02" },
+    { id: "accessibility", label: "Accessibility", code: "A11Y-03" },
+    { id: "compatibility", label: "Compatibility", code: "CB-04" },
+    { id: "performance", label: "Performance", code: "PF-05" },
+  ]
+
+  const sampleChecks = [
+    { req: "REQ-1.1", name: "Login form email validation", suite: "Functional", status: "pass" },
+    { req: "REQ-2.4", name: "Primary button contrast >= 4.5:1", suite: "Accessibility", status: "pass" },
+    { req: "REQ-3.1", name: "Responsive grid at 375px and 1280px", suite: "UI / UX", status: "pass" },
+    { req: "REQ-4.2", name: "First Contentful Paint under 1.8s", suite: "Performance", status: "warn" },
   ]
 
   return (
-    <section className="pt-32 pb-16 md:pt-40 md:pb-24 relative overflow-hidden">
-      {/* Background gradient elements */}
-      <div className="absolute top-0 left-1/4 w-96 h-96 bg-[#6A5ACD]/20 rounded-full filter blur-[100px] -z-10"></div>
-      <div className="absolute bottom-0 right-1/4 w-96 h-96 bg-[#4B0082]/20 rounded-full filter blur-[100px] -z-10"></div>
+    <section className="pt-28 pb-20 md:pt-32 md:pb-24">
+      <div className="container px-6 mx-auto max-w-[1440px]">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start animate-enter">
+          <div className="lg:col-span-5 lg:pt-4 space-y-8">
+            <div className="space-y-4">
+              <h1 className="text-4xl sm:text-5xl font-medium tracking-[-0.03em] leading-[1.06] text-foreground">
+                Validate designs against requirements
+              </h1>
+              <p className="text-base sm:text-lg text-muted-foreground leading-relaxed max-w-[34rem]">
+                Upload an SRS document and point FigmaGuard at a live URL or Figma design. Automated Playwright suites
+                verify functional, accessibility, and layout compliance.
+              </p>
+            </div>
 
-      <div className="container px-4 mx-auto">
-        <div className="max-w-4xl mx-auto text-center mb-12">
-          <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight mb-6 bg-clip-text text-transparent bg-gradient-to-r from-[#6A5ACD] to-[#4B0082]">
-            Validate Designs Against Requirements
-          </h1>
-          <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
-            Automatically test your Figma designs and web applications against SRS documents to ensure compliance and
-            consistency.
-          </p>
-        </div>
+            <div className="border border-border rounded-xl bg-card overflow-hidden">
+              <div className="px-4 py-3 border-b border-border flex items-center justify-between bg-secondary/40">
+                <span className="text-xs font-mono text-muted-foreground">Verification matrix</span>
+                <span className="text-xs font-mono text-muted-foreground tabular-nums">4 checks</span>
+              </div>
+              <div className="divide-y divide-border">
+                {sampleChecks.map((item) => (
+                  <div key={item.req} className="px-4 py-3 flex items-center justify-between gap-4">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <span
+                        className={cn(
+                          "w-1.5 h-1.5 rounded-[1px] shrink-0",
+                          item.status === "pass" ? "bg-[#4cc38a]" : "bg-[#e5a00d]",
+                        )}
+                      />
+                      <span className="font-mono text-xs text-muted-foreground tabular-nums shrink-0">{item.req}</span>
+                      <span className="text-sm text-foreground truncate">{item.name}</span>
+                    </div>
+                    <span className="text-xs font-mono text-muted-foreground shrink-0">{item.suite}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
 
-        <div className="max-w-3xl mx-auto">
-          <div className="bg-card/30 backdrop-blur-lg border border-border/50 rounded-xl p-6 md:p-8 shadow-lg relative overflow-hidden group">
-            {/* Subtle gradient overlay */}
-            <div className="absolute inset-0 bg-gradient-to-br from-[#6A5ACD]/5 to-[#4B0082]/5 opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none"></div>
-
-            <form onSubmit={handleSubmit}>
-              <div className="space-y-6">
+          <div className="lg:col-span-7">
+            <div className="bg-card border border-border rounded-xl p-6">
+              <div className="flex items-center justify-between pb-5 mb-5 border-b border-border">
                 <div>
-                  <Label htmlFor="srs-upload" className="text-base font-medium mb-2 block">
-                    Upload SRS Document <span className="text-red-500">*</span>
+                  <h2 className="text-base font-medium text-foreground">New verification run</h2>
+                  <p className="text-xs text-muted-foreground mt-0.5">
+                    Attach an SRS file and select the suites to execute
+                  </p>
+                </div>
+                <span className="font-mono text-xs text-muted-foreground tabular-nums">
+                  {selectedTestTypes.length}/5 suites
+                </span>
+              </div>
+
+              <form onSubmit={handleSubmit} className="space-y-5">
+                <div>
+                  <Label htmlFor="srs-upload" className="text-sm font-medium mb-2 block text-foreground">
+                    SRS document
                   </Label>
                   <div
                     className={cn(
-                      "border-2 border-dashed rounded-lg p-6 text-center transition-all duration-300",
-                      file ? "border-[#6A5ACD]/70 bg-[#6A5ACD]/5" : "border-border hover:border-muted-foreground/50",
-                      "group/upload hover:shadow-[0_0_15px_rgba(106,90,205,0.1)]",
+                      "border border-dashed rounded-lg p-5 text-center transition-colors duration-150",
+                      file ? "border-primary bg-primary/5" : "border-border hover:border-foreground/25 bg-secondary/30",
                     )}
                   >
-                    <div className="flex flex-col items-center justify-center space-y-2">
-                      <div className="w-16 h-16 rounded-full flex items-center justify-center bg-[#6A5ACD]/10 group-hover/upload:bg-[#6A5ACD]/20 transition-all duration-300">
-                        <Upload className="h-8 w-8 text-[#6A5ACD] group-hover/upload:scale-110 transition-transform duration-300" />
-                      </div>
+                    <div className="flex flex-col items-center justify-center gap-2">
+                      <Upload className="h-5 w-5 text-muted-foreground" strokeWidth={1.5} />
                       <div className="text-sm text-muted-foreground">
                         {file ? (
-                          <p className="font-medium text-[#6A5ACD]">{file.name}</p>
+                          <p className="font-medium text-foreground font-mono text-xs">{file.name}</p>
                         ) : (
-                          <>
-                            <p>Drag and drop or click to upload</p>
-                            <p className="text-xs">(PDF, DOCX files accepted)</p>
-                          </>
+                          <p className="text-xs">PDF or DOCX specification document</p>
                         )}
                       </div>
                       <input
@@ -215,7 +228,6 @@ Check browser console for details.`)
                         className="hidden"
                         accept=".pdf,.docx"
                         onChange={handleFileChange}
-                        required
                         aria-label="Upload SRS"
                       />
                       <Button
@@ -223,139 +235,156 @@ Check browser console for details.`)
                         variant="outline"
                         size="sm"
                         onClick={() => document.getElementById("srs-upload")?.click()}
-                        className="border-[#6A5ACD]/50 text-[#6A5ACD] hover:bg-[#6A5ACD]/10 hover:text-[#6A5ACD] transition-all duration-300 bg-transparent"
+                        className="h-8 px-3 text-xs rounded-md"
                       >
-                        {file ? "Change File" : "Select File"}
+                        {file ? "Change file" : "Select file"}
                       </Button>
                     </div>
                   </div>
                 </div>
 
                 <div>
-                  <Label className="text-base font-medium mb-2 block">Choose Testing Mode</Label>
+                  <Label className="text-sm font-medium mb-2 block text-foreground">Testing mode</Label>
                   <RadioGroup
                     defaultValue="existing"
                     value={testMode}
                     onValueChange={(value: "existing" | "generate") => setTestMode(value)}
-                    className="flex space-x-4"
+                    className="grid grid-cols-1 sm:grid-cols-2 gap-3"
                   >
-                    <div className="flex items-center space-x-2">
+                    <label
+                      htmlFor="mode-existing"
+                      className={cn(
+                        "flex items-center gap-2.5 p-3 rounded-lg border cursor-pointer transition-colors duration-150",
+                        testMode === "existing"
+                          ? "border-primary bg-primary/5 text-foreground"
+                          : "border-border bg-secondary/30 text-muted-foreground hover:text-foreground",
+                      )}
+                    >
                       <RadioGroupItem value="existing" id="mode-existing" />
-                      <Label htmlFor="mode-existing">Test Existing URL</Label>
-                    </div>
-                    <div className="flex items-center space-x-2">
+                      <span className="text-sm font-medium">Test existing URL</span>
+                    </label>
+                    <label
+                      htmlFor="mode-generate"
+                      className={cn(
+                        "flex items-center gap-2.5 p-3 rounded-lg border cursor-pointer transition-colors duration-150",
+                        testMode === "generate"
+                          ? "border-primary bg-primary/5 text-foreground"
+                          : "border-border bg-secondary/30 text-muted-foreground hover:text-foreground",
+                      )}
+                    >
                       <RadioGroupItem value="generate" id="mode-generate" />
-                      <Label htmlFor="mode-generate">Generate Website from SRS</Label>
-                    </div>
+                      <span className="text-sm font-medium">Generate website from SRS</span>
+                    </label>
                   </RadioGroup>
                 </div>
 
                 {testMode === "existing" && (
                   <div>
-                    <Label htmlFor="url-input" className="text-base font-medium mb-2 block">
-                      Enter Figma or Website URL <span className="text-red-500">*</span>
+                    <Label htmlFor="url-input" className="text-sm font-medium mb-2 block text-foreground">
+                      Figma or website URL
                     </Label>
-                    <div className="flex items-center space-x-2">
-                      <div className="relative flex-1 group/input">
-                        <LinkIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground group-focus-within/input:text-[#6A5ACD] transition-colors duration-300" />
-                        <Input
-                          id="url-input"
-                          type="url"
-                          placeholder="https://figma.com/file/... or https://yourwebsite.com"
-                          className="pl-10 border-border focus:border-[#6A5ACD] focus:ring-[#6A5ACD]/20 transition-all duration-300 backdrop-blur-sm bg-card/50"
-                          value={url}
-                          onChange={(e) => setUrl(e.target.value)}
-                          required={testMode === "existing"}
-                        />
-                      </div>
+                    <div className="relative">
+                      <LinkIcon
+                        className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground"
+                        strokeWidth={1.5}
+                      />
+                      <Input
+                        id="url-input"
+                        type="url"
+                        placeholder="https://example.com"
+                        className="pl-9 h-10 rounded-lg bg-secondary/40 border-border font-mono text-sm"
+                        value={url}
+                        onChange={(e) => setUrl(e.target.value)}
+                      />
                     </div>
                   </div>
                 )}
 
                 {testMode === "generate" && (
-                  <>
+                  <div className="space-y-4">
                     <div>
-                      <Label htmlFor="user-arguments" className="text-base font-medium mb-2 block">
-                        User Arguments for Website Generation <span className="text-red-500">*</span>
+                      <Label htmlFor="user-arguments" className="text-sm font-medium mb-2 block text-foreground">
+                        Generation prompt
                       </Label>
                       <Input
                         id="user-arguments"
                         type="text"
-                        placeholder="e.g., 'A simple blog page with a dark theme and a contact form.'"
-                        className="border-border focus:border-[#6A5ACD] focus:ring-[#6A5ACD]/20 transition-all duration-300 backdrop-blur-sm bg-card/50"
+                        placeholder="Describe layout, theme, and required pages"
+                        className="h-10 rounded-lg bg-secondary/40 border-border text-sm"
                         value={userArguments}
                         onChange={(e) => setUserArguments(e.target.value)}
-                        required={testMode === "generate"}
                       />
-                      <p className="text-sm text-muted-foreground mt-2">
-                        Describe the kind of website you want based on the SRS.
-                      </p>
                     </div>
-                    <div>
-                      <Label htmlFor="github-token" className="text-base font-medium mb-2 block">
-                        GitHub Personal Access Token <span className="text-red-500">*</span>
-                      </Label>
-                      <div className="relative flex-1 group/input">
-                        <Github className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground group-focus-within/input:text-[#6A5ACD] transition-colors duration-300" />
-                        <Input
-                          id="github-token"
-                          type="password"
-                          placeholder="ghp_YOUR_GITHUB_TOKEN"
-                          className="pl-10 border-border focus:border-[#6A5ACD] focus:ring-[#6A5ACD]/20 transition-all duration-300 backdrop-blur-sm bg-card/50"
-                          value={githubToken}
-                          onChange={(e) => setGithubToken(e.target.value)}
-                          required={testMode === "generate"}
-                        />
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div>
+                        <Label htmlFor="github-token" className="text-sm font-medium mb-2 block text-foreground">
+                          GitHub token
+                        </Label>
+                        <div className="relative">
+                          <Github
+                            className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground"
+                            strokeWidth={1.5}
+                          />
+                          <Input
+                            id="github-token"
+                            type="password"
+                            placeholder="ghp_..."
+                            className="pl-9 h-10 rounded-lg bg-secondary/40 border-border font-mono text-sm"
+                            value={githubToken}
+                            onChange={(e) => setGithubToken(e.target.value)}
+                          />
+                        </div>
                       </div>
-                      <p className="text-sm text-muted-foreground mt-2">
-                        Needed to create a new repository for your generated website.
-                      </p>
-                    </div>
-                    <div>
-                      <Label htmlFor="vercel-token" className="text-base font-medium mb-2 block">
-                        Vercel API Token <span className="text-red-500">*</span>
-                      </Label>
-                      <div className="relative flex-1 group/input">
-                        <Cloud className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground group-focus-within/input:text-[#6A5ACD] transition-colors duration-300" />
-                        <Input
-                          id="vercel-token"
-                          type="password"
-                          placeholder="YOUR_VERCEL_TOKEN"
-                          className="pl-10 border-border focus:border-[#6A5ACD] focus:ring-[#6A5ACD]/20 transition-all duration-300 backdrop-blur-sm bg-card/50"
-                          value={vercelToken}
-                          onChange={(e) => setVercelToken(e.target.value)}
-                          required={testMode === "generate"}
-                        />
+                      <div>
+                        <Label htmlFor="vercel-token" className="text-sm font-medium mb-2 block text-foreground">
+                          Vercel token
+                        </Label>
+                        <div className="relative">
+                          <Cloud
+                            className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground"
+                            strokeWidth={1.5}
+                          />
+                          <Input
+                            id="vercel-token"
+                            type="password"
+                            placeholder="Vercel API token"
+                            className="pl-9 h-10 rounded-lg bg-secondary/40 border-border font-mono text-sm"
+                            value={vercelToken}
+                            onChange={(e) => setVercelToken(e.target.value)}
+                          />
+                        </div>
                       </div>
-                      <p className="text-sm text-muted-foreground mt-2">
-                        Needed to deploy your generated website to Vercel.
-                      </p>
                     </div>
-                  </>
+                  </div>
                 )}
 
                 <div>
-                  <Label className="text-base font-medium mb-2 block">
-                    Select Test Types <span className="text-red-500">*</span>
-                  </Label>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <Label className="text-sm font-medium mb-2 block text-foreground">Test suites</Label>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
                     {testTypesOptions.map((option) => (
-                      <div key={option.id} className="flex items-center space-x-2">
-                        <Checkbox
-                          id={`test-type-${option.id}`}
-                          checked={selectedTestTypes.includes(option.id)}
-                          onCheckedChange={(checked) => handleTestTypeChange(option.id, checked as boolean)}
-                        />
-                        <Label htmlFor={`test-type-${option.id}`}>{option.label}</Label>
-                      </div>
+                      <label
+                        key={option.id}
+                        htmlFor={`test-type-${option.id}`}
+                        className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg border border-border bg-secondary/30 cursor-pointer hover:bg-secondary/60 transition-colors duration-150"
+                      >
+                        <div className="flex items-center gap-2">
+                          <Checkbox
+                            id={`test-type-${option.id}`}
+                            checked={selectedTestTypes.includes(option.id)}
+                            onCheckedChange={(checked) => handleTestTypeChange(option.id, checked as boolean)}
+                          />
+                          <span className="text-xs font-medium text-foreground">{option.label}</span>
+                        </div>
+                        <span className="text-[11px] font-mono text-muted-foreground">{option.code}</span>
+                      </label>
                     ))}
                   </div>
                 </div>
 
-                <div className="flex flex-col sm:flex-row gap-4">
+                <div className="flex flex-col sm:flex-row gap-3 pt-1">
                   <Button
                     type="submit"
-                    className="w-full py-6 text-base bg-gradient-to-r from-[#6A5ACD] to-[#4B0082] hover:shadow-[0_0_20px_rgba(106,90,205,0.4)] transition-all duration-300 group/button"
+                    className="flex-1 h-11 rounded-lg bg-foreground text-background hover:bg-foreground/90 font-medium transition-colors duration-150"
                     disabled={
                       isLoading ||
                       !file ||
@@ -365,37 +394,18 @@ Check browser console for details.`)
                     }
                   >
                     {isLoading ? (
-                      <span className="flex items-center">
-                        <svg
-                          className="animate-spin -ml-1 mr-3 h-5 w-5 text-white"
-                          xmlns="http://www.w3.org/2000/svg"
-                          fill="none"
-                          viewBox="0 0 24 24"
-                        >
-                          <circle
-                            className="opacity-25"
-                            cx="12"
-                            cy="12"
-                            r="10"
-                            stroke="currentColor"
-                            strokeWidth="4"
-                          ></circle>
-                          <path
-                            className="opacity-75"
-                            fill="currentColor"
-                            d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                          ></path>
-                        </svg>
-                        {testMode === "existing" ? "Running Tests..." : "Generating & Deploying..."}
+                      <span className="flex items-center gap-2">
+                        <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.5} />
+                        {testMode === "existing" ? "Running tests" : "Generating and deploying"}
                       </span>
                     ) : (
-                      <span className="flex items-center">
+                      <span className="flex items-center gap-2">
                         {testMode === "existing" ? (
-                          <Play className="mr-2 h-5 w-5 group-hover/button:translate-x-1 transition-transform duration-300" />
+                          <Play className="h-4 w-4" strokeWidth={1.5} />
                         ) : (
-                          <Sparkles className="mr-2 h-5 w-5 group-hover/button:scale-110 transition-transform duration-300" />
+                          <Code2 className="h-4 w-4" strokeWidth={1.5} />
                         )}
-                        {testMode === "existing" ? "Run Test" : "Generate & Test Website"}
+                        {testMode === "existing" ? "Run test" : "Generate and test"}
                       </span>
                     )}
                   </Button>
@@ -404,18 +414,16 @@ Check browser console for details.`)
                     <Button
                       type="button"
                       variant="outline"
-                      className="sm:w-auto py-6 text-base border-[#6A5ACD]/50 text-[#6A5ACD] hover:bg-[#6A5ACD]/10 hover:text-[#6A5ACD] transition-all duration-300 group/view bg-transparent"
+                      className="h-11 px-4 rounded-lg"
                       onClick={() => window.open(url, "_blank")}
                     >
-                      <span className="flex items-center">
-                        <ExternalLink className="mr-2 h-5 w-5 group-hover/view:translate-x-1 transition-transform duration-300" />
-                        View Live URL
-                      </span>
+                      <ExternalLink className="mr-2 h-4 w-4 text-muted-foreground" strokeWidth={1.5} />
+                      Open URL
                     </Button>
                   )}
                 </div>
-              </div>
-            </form>
+              </form>
+            </div>
           </div>
         </div>
       </div>

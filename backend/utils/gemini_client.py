@@ -1,13 +1,17 @@
 import os
 import json
 import requests
-import fitz  # PyMuPDF for PDF parsing
+import pymupdf as fitz  # PyMuPDF for PDF parsing
 from dotenv import load_dotenv
 
 load_dotenv()
 
 API_KEY = os.getenv("GEMINI_API_KEY")
-API_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent"
+DEFAULT_GEMINI_MODELS = [
+    os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite"),
+    "gemini-3.5-flash",
+]
+API_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/models"
 
 if not API_KEY:
     raise RuntimeError("GEMINI_API_KEY is not set in environment variables!")
@@ -86,17 +90,28 @@ SRS Document:
     headers = {"Content-Type": "application/json"}
 
     try:
-        response = requests.post(
-            f"{API_URL}?key={API_KEY}",
-            headers=headers,
-            json=body,
-            timeout=90
-        )
+        response = None
+        last_error = None
+        for model_name in dict.fromkeys(DEFAULT_GEMINI_MODELS):
+            api_url = f"{API_BASE_URL}/{model_name}:generateContent"
+            response = requests.post(
+                f"{api_url}?key={API_KEY}",
+                headers=headers,
+                json=body,
+                timeout=90
+            )
+            print(f"Gemini ({model_name}) status:", response.status_code)
+            if response.status_code == 200:
+                break
+            last_error = response.text[:500]
+            print(f"Gemini ({model_name}) error:", last_error)
+            if response.status_code not in (404, 429, 503):
+                response.raise_for_status()
 
-        print("Gemini status:", response.status_code)
-        if response.status_code != 200:
-            print("Gemini error:", response.text[:500])
-            response.raise_for_status()
+        if response is None or response.status_code != 200:
+            if response is not None:
+                response.raise_for_status()
+            raise RuntimeError(f"Gemini request failed: {last_error}")
 
         data = response.json()
 

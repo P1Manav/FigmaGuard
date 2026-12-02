@@ -4,7 +4,7 @@ import type { ThemeProviderProps } from "next-themes"
 
 export function ThemeProvider({ children, ...props }: ThemeProviderProps) {
   return (
-    <NextThemesProvider {...props} enableSystem={true} attribute="class" forcedTheme="dark">
+    <NextThemesProvider {...props} enableSystem={false} attribute="class" defaultTheme="dark">
       {children}
     </NextThemesProvider>
   )

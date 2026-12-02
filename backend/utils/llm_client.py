@@ -48,7 +48,7 @@ def generate_code_with_llm(srs_content: str, user_arguments: str) -> str:
                     "content": prompt,
                 },
             ],
-            model="meta-llama/llama-4-scout-17b-16e-instruct",
+            model=os.getenv("GROQ_MODEL", "openai/gpt-oss-120b"),
             temperature=0.7,
             max_tokens=4000,
         )

@@ -6,113 +6,122 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs"
 import TestResults from "@/components/test-results"
 import WebPreview from "@/components/web-preview"
 import { Loader2 } from "lucide-react"
+import { getBackendUrl } from "@/lib/utils"
 
 export default function TestDashboard() {
   const [activeTab, setActiveTab] = useState("all")
   const [isLoading, setIsLoading] = useState(true)
-  const [testData, setTestData] = useState<any>(null) // State to hold fetched test data
+  const [testData, setTestData] = useState<any>(null)
   const searchParams = useSearchParams()
 
   const url = searchParams.get("url") || "https://example.com"
   const documentName = searchParams.get("document") || "requirements.pdf"
-  const testRunId = searchParams.get("testRunId") // New: Get testRunId from query params
+  const testRunId = searchParams.get("testRunId")
 
   useEffect(() => {
+    let isCancelled = false
+    let timer: ReturnType<typeof setTimeout> | null = null
+
     const fetchTestData = async () => {
       if (!testRunId) {
         setIsLoading(false)
-        return // No test run ID, so nothing to fetch
+        return
       }
 
       try {
-        const response = await fetch(
-          `${process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:5000"}/api/test-results/${testRunId}`,
-        )
+        const response = await fetch(`${getBackendUrl()}/api/test-results/${testRunId}`)
         if (!response.ok) {
           throw new Error("Failed to fetch test results")
         }
-        const data = await response.json()
-        setTestData(data)
+        const payload = await response.json()
+        const report = payload?.data || payload
+        const status = report?.status
+
+        if (!isCancelled) {
+          if (status === "pending" || status === "running") {
+            timer = setTimeout(fetchTestData, 3000)
+          } else {
+            setTestData(report?.report_data || report)
+            setIsLoading(false)
+          }
+        }
       } catch (error) {
         console.error("Error fetching test data:", error)
-        // Handle error, maybe show an error message to the user
-      } finally {
-        setIsLoading(false)
+        if (!isCancelled) {
+          setIsLoading(false)
+        }
       }
     }
 
     fetchTestData()
+
+    return () => {
+      isCancelled = true
+      if (timer) clearTimeout(timer)
+    }
   }, [testRunId])
 
   return (
-    <section className="py-8 relative overflow-hidden">
-      {/* Background gradient elements */}
-      <div className="absolute top-1/3 left-0 w-96 h-96 bg-[#6A5ACD]/10 rounded-full filter blur-[100px] -z-10"></div>
-      <div className="absolute bottom-1/3 right-0 w-96 h-96 bg-[#4B0082]/10 rounded-full filter blur-[100px] -z-10"></div>
-
-      <div className="container px-4 mx-auto">
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold mb-2">Test Results Dashboard</h1>
-          <div className="flex flex-col sm:flex-row sm:items-center gap-2 text-muted-foreground">
-            <p>
-              Testing: <span className="font-medium text-foreground">{url}</span>
-            </p>
-            <div className="hidden sm:block">•</div>
-            <p>
-              Document: <span className="font-medium text-foreground">{documentName}</span>
-            </p>
+    <section className="py-10">
+      <div className="container px-6 mx-auto max-w-[1440px]">
+        <div className="mb-8 space-y-1.5">
+          <h1 className="text-2xl sm:text-3xl font-medium tracking-[-0.02em] text-foreground">Test results</h1>
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2 text-xs font-mono text-muted-foreground">
+            <span>Target: {url}</span>
+            <span className="hidden sm:inline">·</span>
+            <span>SRS: {documentName}</span>
           </div>
         </div>
 
-        <div className="bg-card/30 backdrop-blur-lg border border-border/50 rounded-xl shadow-lg overflow-hidden">
+        <div className="bg-card border border-border rounded-xl overflow-hidden">
           <Tabs defaultValue="all" value={activeTab} onValueChange={setActiveTab} className="w-full">
-            <div className="border-b border-border/50 bg-muted/20 backdrop-blur-sm px-4">
-              <TabsList className="h-14 bg-transparent">
+            <div className="border-b border-border bg-secondary/40 px-4 overflow-x-auto">
+              <TabsList className="h-12 bg-transparent gap-1">
                 <TabsTrigger
                   value="all"
-                  className="data-[state=active]:bg-[#6A5ACD]/10 data-[state=active]:text-[#6A5ACD] data-[state=active]:shadow-none rounded-md px-4"
+                  className="data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:border-border border border-transparent rounded-md px-3 text-xs"
                 >
-                  All Tests
+                  All tests
                 </TabsTrigger>
                 <TabsTrigger
                   value="functional"
-                  className="data-[state=active]:bg-[#6A5ACD]/10 data-[state=active]:text-[#6A5ACD] data-[state=active]:shadow-none rounded-md px-4"
+                  className="data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:border-border border border-transparent rounded-md px-3 text-xs"
                 >
-                  Functional Testing
+                  Functional
                 </TabsTrigger>
                 <TabsTrigger
                   value="uiux"
-                  className="data-[state=active]:bg-[#6A5ACD]/10 data-[state=active]:text-[#6A5ACD] data-[state=active]:shadow-none rounded-md px-4"
+                  className="data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:border-border border border-transparent rounded-md px-3 text-xs"
                 >
-                  UI/UX Testing
+                  UI / UX
                 </TabsTrigger>
                 <TabsTrigger
                   value="accessibility"
-                  className="data-[state=active]:bg-[#6A5ACD]/10 data-[state=active]:text-[#6A5ACD] data-[state=active]:shadow-none rounded-md px-4"
+                  className="data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:border-border border border-transparent rounded-md px-3 text-xs"
                 >
-                  Accessibility Testing
+                  Accessibility
                 </TabsTrigger>
                 <TabsTrigger
                   value="compatibility"
-                  className="data-[state=active]:bg-[#6A5ACD]/10 data-[state=active]:text-[#6A5ACD] data-[state=active]:shadow-none rounded-md px-4"
+                  className="data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:border-border border border-transparent rounded-md px-3 text-xs"
                 >
-                  Compatibility Testing
+                  Compatibility
                 </TabsTrigger>
                 <TabsTrigger
                   value="performance"
-                  className="data-[state=active]:bg-[#6A5ACD]/10 data-[state=active]:text-[#6A5ACD] data-[state=active]:shadow-none rounded-md px-4"
+                  className="data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:border-border border border-transparent rounded-md px-3 text-xs"
                 >
-                  Performance Testing
+                  Performance
                 </TabsTrigger>
               </TabsList>
             </div>
 
             {isLoading ? (
               <div className="flex items-center justify-center p-20">
-                <div className="flex flex-col items-center">
-                  <Loader2 className="h-12 w-12 text-[#6A5ACD] animate-spin mb-4" />
-                  <p className="text-lg font-medium">Running tests...</p>
-                  <p className="text-muted-foreground">This may take a few moments</p>
+                <div className="flex flex-col items-center gap-3">
+                  <Loader2 className="h-6 w-6 text-muted-foreground animate-spin" />
+                  <p className="text-sm font-medium text-foreground">Running Playwright verification</p>
+                  <p className="text-xs text-muted-foreground">Polling for completed suite results</p>
                 </div>
               </div>
             ) : (

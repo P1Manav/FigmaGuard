@@ -3,7 +3,7 @@ services:
     name: figmaguard-backend
     env: python
     buildCommand: "pip install -r requirements.txt && playwright install"
-    startCommand: "python server.py"
+    startCommand: "gunicorn --bind 0.0.0.0:$PORT --workers 2 --timeout 300 server:app"
     envVars:
       - key: FLASK_ENV
         value: production
