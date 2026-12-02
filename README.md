@@ -12,42 +12,42 @@
   [![License](https://img.shields.io/badge/License-MIT-yellow?style=flat-square)](LICENSE)
 </div>
 
-## 🚀 Features
+## Features
 
-### 🔐 **Authentication & User Management**
+### **Authentication & User Management**
 - Google OAuth integration via Supabase
 - Secure user sessions and profile management
 - Personal dashboard for tracking tests
 
-### 📄 **Document Processing**
+### **Document Processing**
 - Upload SRS documents (PDF, DOCX)
 - AI-powered content extraction and analysis
 - Secure cloud storage with Supabase
 
-### 🌐 **Dual Testing Modes**
+### **Dual Testing Modes**
 1. **Test Existing URLs** - Validate Figma designs or live websites
 2. **Generate & Test** - AI creates websites from SRS requirements, deploys to Vercel, then tests
 
-### 🤖 **AI-Powered Website Generation**
+### **AI-Powered Website Generation**
 - Uses Groq LLM for code generation
 - Creates responsive HTML/CSS/JavaScript websites
 - Automatic GitHub repository creation
 - One-click Vercel deployment
 
-### 🧪 **Comprehensive Testing Suite**
+### **Comprehensive Testing Suite**
 - **Functional Testing** - Core functionality validation
 - **UI/UX Testing** - Design consistency and responsiveness
 - **Accessibility Testing** - WCAG compliance and screen reader support
 - **Compatibility Testing** - Cross-browser testing (Chrome, Firefox, Safari)
 - **Performance Testing** - Load times and performance metrics
 
-### 📊 **Advanced Reporting**
+### **Advanced Reporting**
 - Interactive test results dashboard
 - Detailed test breakdowns by category
 - Downloadable JSON reports
 - Real-time test status updates
 
-## 🛠️ Tech Stack
+## Tech Stack
 
 ### Frontend
 - **Next.js** - React framework with App Router
@@ -68,7 +68,7 @@
 - **Vercel API** - Website deployment
 - **Google OAuth** - User authentication
 
-## 📋 Prerequisites
+## Prerequisites
 
 - Node.js 18+ and npm
 - Python 3.8+ and pip
@@ -78,7 +78,7 @@
 - GitHub Personal Access Token
 - Vercel Personal Access Token
 
-## 🚀 Quick Start
+## Quick Start
 
 ### 1. Clone Repository
 
@@ -164,9 +164,9 @@ python server.py
 npm run dev
 ```
 
-Visit `http://localhost:3000` 🎉
+Visit `http://localhost:3000`
 
-## 📖 Usage Guide
+## Usage Guide
 
 ### Testing Existing URLs
 
@@ -191,7 +191,7 @@ Visit `http://localhost:3000` 🎉
    - Runs comprehensive tests
 7. **Review** results and access your live website
 
-## 🧪 Testing Types Explained
+## Testing Types Explained
 
 ### 1. Functional Testing
 - Form validation and submission
@@ -223,7 +223,7 @@ Visit `http://localhost:3000` 🎉
 - Network request optimization
 - Resource loading efficiency
 
-## 🗄️ Database Schema
+## Database Schema
 
 The application uses PostgreSQL via Supabase with the following main tables:
 
@@ -236,7 +236,7 @@ The application uses PostgreSQL via Supabase with the following main tables:
 See `backend/supabase_schema.sql` for the complete schema.
 
 
-## 🤝 Contributing
+## Contributing
 
 1. Fork the repository
 2. Create a feature branch (\`git checkout -b feature/amazing-feature\`)
@@ -244,7 +244,7 @@ See `backend/supabase_schema.sql` for the complete schema.
 4. Push to the branch (\`git push origin feature/amazing-feature\`)
 5. Open a Pull Request
 
-## 📝 License
+## License
 
 This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
 
@@ -254,20 +254,20 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 - Review the console logs for error details
 - Ensure all environment variables are properly set
 
-## 👨‍💻 Author
+## Author
 
 **Prajapati Manav**
 - LinkedIn: [Prajapati Manav](https://www.linkedin.com/in/manavdprajapati/)
 - Email: [maxprajapati606@gmail.com](mailto:maxprajapati606@gmail.com)
 - GitHub: [P1Manav](https://github.com/P1manav)
 
-## ⭐ Show Your Support
+## Show Your Support
 
-Give a ⭐️ if you liked this project !
+Give a star if you liked this project.
 
 ---
 
 <div align="center">
-  <p>Built with ❤️ using Next.js, Python, and AI</p>
+  <p>Built using Next.js, Python, and AI</p>
   <p>© 2025 FigmaGuard. All rights reserved.</p>
 </div>
