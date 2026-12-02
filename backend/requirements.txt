@@ -2,7 +2,7 @@ Flask
 Flask-Cors
 supabase
 python-dotenv
-playwright
+playwright==1.65.3
 requests
 PyGithub
 groq>=0.11.0
